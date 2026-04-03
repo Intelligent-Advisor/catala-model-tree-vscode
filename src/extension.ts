@@ -11,6 +11,7 @@ interface StructField {
   type: string;
   kind: 'data';
   valueList: boolean;
+  enumTarget?: string;
 }
 
 interface StructDef {
@@ -23,6 +24,7 @@ interface ScopeField {
   type: string;
   kind: 'input' | 'output' | 'internal';
   valueList: boolean;
+  enumTarget?: string;
 }
 
 interface ScopeDef {
@@ -97,6 +99,7 @@ async function rebuild(panel: vscode.WebviewPanel): Promise<void> {
   const includeStructures = config.get<boolean>('includeStructures', true);
   const includeScopes = config.get<boolean>('includeScopes', true);
   const rootScopes = config.get<string[]>('rootScopes', []);
+  const theme = config.get<string>('theme', 'auto');
   const patterns = config.get<string[]>('modelFiles', ['src/**/*.catala_en']);
 
   const files = await findFiles(patterns);
@@ -109,7 +112,8 @@ async function rebuild(panel: vscode.WebviewPanel): Promise<void> {
   panel.webview.html = renderHtml(panel.webview, {
     enums: includeEnums ? data.enums : [],
     structures: includeStructures ? data.structures : [],
-    scopes: includeScopes ? data.scopes : []
+    scopes: includeScopes ? data.scopes : [],
+    theme
   });
 }
 
@@ -136,12 +140,16 @@ function parseCatalaFiles(files: vscode.Uri[]): ParsedModel {
   const enumNames = new Set(enums.keys());
   for (const struct of structures.values()) {
     for (const field of struct.fields) {
-      field.valueList = isValueListType(field.type, enumNames);
+      const enumTarget = getEnumTarget(field.type, enumNames);
+      field.valueList = !!enumTarget;
+      field.enumTarget = enumTarget ?? undefined;
     }
   }
   for (const scope of scopes.values()) {
     for (const field of [...scope.inputs, ...scope.outputs, ...scope.internals]) {
-      field.valueList = isValueListType(field.type, enumNames);
+      const enumTarget = getEnumTarget(field.type, enumNames);
+      field.valueList = !!enumTarget;
+      field.enumTarget = enumTarget ?? undefined;
     }
   }
 
@@ -210,7 +218,8 @@ function parseCatalaText(
           name: field[1],
           type: field[2].trim(),
           kind: 'data',
-          valueList: false
+          valueList: false,
+          enumTarget: undefined
         });
       }
       continue;
@@ -223,7 +232,8 @@ function parseCatalaText(
           name: field[2],
           type: field[3].trim(),
           kind: field[1] as ScopeField['kind'],
-          valueList: false
+          valueList: false,
+          enumTarget: undefined
         };
         const scope = scopes.get(current.name)!;
         if (entry.kind === 'input') scope.inputs.push(entry);
@@ -235,22 +245,28 @@ function parseCatalaText(
   }
 }
 
-function isValueListType(type: string, enumNames: Set<string>): boolean {
+function getEnumTarget(type: string, enumNames: Set<string>): string | null {
   const trimmed = type.replace(/^Mybenefits_model\./, '').trim();
-  if (enumNames.has(trimmed)) return true;
+  if (enumNames.has(trimmed)) return trimmed;
   const listMatch = /^list\s+of\s+(.+)$/.exec(trimmed);
-  if (listMatch && enumNames.has(listMatch[1].trim())) return true;
-  return false;
+  if (listMatch) {
+    const name = listMatch[1].trim();
+    if (enumNames.has(name)) return name;
+  }
+  return null;
 }
 
-function renderHtml(webview: vscode.Webview, data: ParsedModel): string {
+function renderHtml(
+  webview: vscode.Webview,
+  data: ParsedModel & { theme: string }
+): string {
   const nonce = String(Date.now());
   const styleUri = webview.asWebviewUri(vscode.Uri.file(`${__dirname}/../media/styles.css`));
 
   const enumsHtml = data.enums
     .map((e) => {
       const values = e.values.map((v) => `<li>${escapeHtml(v)}</li>`).join('');
-      return `<details open><summary>${escapeHtml(e.name)} <span class="meta">enum</span></summary><ul>${values}</ul></details>`;
+      return `<details open id="enum-${escapeHtml(e.name)}"><summary>${escapeHtml(e.name)} <span class="meta">enum</span></summary><ul>${values}</ul></details>`;
     })
     .join('');
 
@@ -286,6 +302,8 @@ function renderHtml(webview: vscode.Webview, data: ParsedModel): string {
     })
     .join('');
 
+  const themeClass = data.theme === 'auto' ? '' : `theme-${data.theme}`;
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -295,7 +313,7 @@ function renderHtml(webview: vscode.Webview, data: ParsedModel): string {
   <link href="${styleUri}" rel="stylesheet" />
   <title>Catala Model Tree</title>
 </head>
-<body>
+<body class="${themeClass}">
   <header>
     <div class="title">Catala Model Tree</div>
     <button id="rebuild">Rebuild</button>
@@ -323,8 +341,68 @@ function renderHtml(webview: vscode.Webview, data: ParsedModel): string {
 }
 
 function fieldLine(field: ScopeField | StructField): string {
-  const meta = [field.kind, field.valueList ? 'value list' : null].filter(Boolean).join(', ');
-  return `<li><span class="field">${escapeHtml(field.name)}</span> : <span class="type">${escapeHtml(field.type)}</span> <span class="meta">${escapeHtml(meta)}</span></li>`;
+  const meta = [field.valueList ? 'value list' : null].filter(Boolean).join(', ');
+  const kindIcon = kindSvg(field.kind);
+  const typeIcon = typeSvg(typeClass(field.type), field.type);
+  const typeIconHtml = field.enumTarget
+    ? `<a class="enum-link" href="#enum-${escapeHtml(field.enumTarget)}" title="${escapeHtml(field.type)}">${typeIcon}</a>`
+    : typeIcon;
+  const metaHtml = meta ? ` <span class="meta">${escapeHtml(meta)}</span>` : '';
+  return `<li>${kindIcon}${typeIconHtml}<span class="field">${escapeHtml(field.name)}</span>${metaHtml}</li>`;
+}
+
+function typeClass(type: string): string {
+  const trimmed = type.replace(/^Mybenefits_model\./, '').trim().toLowerCase();
+  if (trimmed.includes('boolean')) return 'boolean';
+  if (trimmed.includes('integer')) return 'integer';
+  if (trimmed.includes('money')) return 'money';
+  if (trimmed.includes('date')) return 'date';
+  if (trimmed.startsWith('list of')) return 'list';
+  return 'default';
+}
+
+function kindSvg(kind: ScopeField['kind'] | StructField['kind']): string {
+  const title = escapeHtml(kind);
+  const icon = kind === 'input'
+    ? "M14 7l5 5-5 5v-3H4v-4h10V7z"
+    : kind === 'output'
+      ? "M10 7l-5 5 5 5v-3h10v-4H10V7z"
+      : kind === 'internal'
+        ? "M12 8a4 4 0 100 8 4 4 0 000-8z"
+        : "M4 6h16v12H4z";
+  return `<span class="icon kind" title="${title}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg></span>`;
+}
+
+function typeSvg(typeKind: string, rawType: string): string {
+  const title = escapeHtml(rawType);
+  let path = "";
+  let cls = "";
+  switch (typeKind) {
+    case 'boolean':
+      cls = 'type-boolean';
+      path = "M9 16l-4-4 2-2 2 2 6-6 2 2-8 8z";
+      break;
+    case 'integer':
+      cls = 'type-integer';
+      path = "M7 4h2l-1 16H6L7 4zm8 0h2l-1 16h-2l1-16zM4 9h16v2H4V9zm0 4h16v2H4v-2z";
+      break;
+    case 'money':
+      cls = 'type-money';
+      path = "M12 4c2.8 0 5 1.3 5 3h-2c0-.7-1.3-1.5-3-1.5S9 6.3 9 7.5c0 2.5 8 1 8 6 0 1.9-2 3.5-5 3.5V20h-2v-3H7v-2h3c2 0 3-.9 3-2 0-2.7-8-1-8-6 0-1.9 1.8-3 5-3z";
+      break;
+    case 'date':
+      cls = 'type-date';
+      path = "M7 2h2v2h6V2h2v2h3v18H4V4h3V2zm13 8H4v10h16V10z";
+      break;
+    case 'list':
+      cls = 'type-list';
+      path = "M7 6h13v2H7V6zm0 5h13v2H7v-2zm0 5h13v2H7v-2zM4 6h2v2H4V6zm0 5h2v2H4v-2zm0 5h2v2H4v-2z";
+      break;
+    default:
+      cls = 'type-default';
+      path = "M4 4h16v16H4zM7 7h10v2H7V7zm0 4h10v2H7v-2zm0 4h7v2H7v-2z";
+  }
+  return `<span class="icon type ${cls}" title="${title}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></span>`;
 }
 
 function escapeHtml(value: string): string {

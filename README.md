@@ -21,6 +21,7 @@ Use the **Rebuild** button to re-parse files after model changes.
 - `catalaModelTree.includeStructures`: include structure declarations (default `true`).
 - `catalaModelTree.includeEnums`: include enumeration declarations (default `true`).
 - `catalaModelTree.rootScopes`: optional list of scope names to include. Empty = all.
+- `catalaModelTree.theme`: `auto`, `dark`, or `light`.
 
 ## Packaging
 ```bash

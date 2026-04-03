@@ -55,6 +55,16 @@
           "type": "array",
           "default": [],
           "description": "Optional list of scope names to include. Leave empty for all scopes."
+        },
+        "catalaModelTree.theme": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "dark",
+            "light"
+          ],
+          "default": "auto",
+          "description": "Theme for the model tree UI."
         }
       }
     }
@@ -62,11 +72,11 @@
   "scripts": {
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "package": "vsce package"
+    "package": "npx @vscode/vsce package"
   },
   "devDependencies": {
     "@types/vscode": "^1.85.0",
-    "typescript": "^5.4.0",
-    "vsce": "^2.22.0"
+    "@types/node": "^20.14.0",
+    "typescript": "^5.4.0"
   }
 }

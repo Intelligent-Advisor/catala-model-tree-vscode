@@ -6,7 +6,11 @@
     "rootDir": "src",
     "sourceMap": true,
     "strict": true,
-    "esModuleInterop": true
+    "esModuleInterop": true,
+    "types": [
+      "node",
+      "vscode"
+    ]
   },
   "exclude": [
     "node_modules",

@@ -5,6 +5,19 @@
   --muted: #9aa7b3;
   --accent: #45c2b3;
   --border: #26323a;
+  --chip: #22313a;
+  --chip-border: #2f3f49;
+}
+
+body.theme-light {
+  --bg: #f6f7fb;
+  --panel: #ffffff;
+  --text: #1c2328;
+  --muted: #5b6b75;
+  --accent: #0b6f64;
+  --border: #d7dee4;
+  --chip: #eef2f5;
+  --chip-border: #d7dee4;
 }
 
 body {
@@ -71,6 +84,9 @@ ul {
 li {
   list-style: none;
   padding: 2px 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .field {
@@ -85,6 +101,41 @@ li {
   color: var(--muted);
   margin-left: 6px;
   font-size: 12px;
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid var(--chip-border);
+  background-color: var(--chip);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+
+.icon svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.type-boolean { color: #2f8f6b; }
+.type-integer { color: #2c6ccf; }
+.type-money { color: #b26c1a; }
+.type-date { color: #8b5cf6; }
+.type-list { color: #7c8a97; }
+.type-default { color: #7c8a97; }
+
+.enum-link {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.enum-link:hover {
+  text-decoration: underline;
 }
 
 .group {
