@@ -1,0 +1,72 @@
+{
+  "name": "catala-model-tree",
+  "displayName": "Catala Model Tree",
+  "description": "Shows a tree view of Catala model structures, scopes, and enums.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:catalaModelTree.open",
+    "onCommand:catalaModelTree.rebuild"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "catalaModelTree.open",
+        "title": "Catala Model Tree: Open"
+      },
+      {
+        "command": "catalaModelTree.rebuild",
+        "title": "Catala Model Tree: Rebuild"
+      }
+    ],
+    "configuration": {
+      "title": "Catala Model Tree",
+      "properties": {
+        "catalaModelTree.modelFiles": {
+          "type": "array",
+          "default": [
+            "src/**/*.catala_en"
+          ],
+          "description": "Glob patterns (workspace relative) for Catala files to parse."
+        },
+        "catalaModelTree.includeScopes": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include scope declarations in the tree view."
+        },
+        "catalaModelTree.includeStructures": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include structure declarations in the tree view."
+        },
+        "catalaModelTree.includeEnums": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include enumeration declarations in the tree view."
+        },
+        "catalaModelTree.rootScopes": {
+          "type": "array",
+          "default": [],
+          "description": "Optional list of scope names to include. Leave empty for all scopes."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.4.0",
+    "vsce": "^2.22.0"
+  }
+}
