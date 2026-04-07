@@ -1,29 +1,65 @@
 {
   "name": "catala-model-tree",
   "displayName": "Catala Model Tree",
-  "description": "Shows a tree view of Catala model structures, scopes, and enums.",
-  "version": "0.1.0",
-  "publisher": "local",
+  "description": "Explore Catala model structures, scopes, and enumerations directly from VS Code.",
+  "version": "0.2.1",
+  "publisher": "catala-local",
+  "author": {
+    "name": "Intelligent Advisor",
+    "url": "https://intelligent-advisor.com"
+  },
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "homepage": "https://intelligent-advisor.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Intelligent-Advisor/catala-model-tree-vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/Intelligent-Advisor/catala-model-tree-vscode/issues"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
   "categories": [
-    "Other"
+    "Programming Languages",
+    "Visualization"
   ],
+  "keywords": [
+    "catala",
+    "model",
+    "tree",
+    "analysis",
+    "legal-tech"
+  ],
+  "galleryBanner": {
+    "color": "#0e6b8f",
+    "theme": "light"
+  },
   "activationEvents": [
     "onCommand:catalaModelTree.open",
     "onCommand:catalaModelTree.rebuild"
   ],
   "main": "./out/extension.js",
+  "files": [
+    "out/**/*",
+    "media/**/*",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "package.json"
+  ],
   "contributes": {
     "commands": [
       {
         "command": "catalaModelTree.open",
-        "title": "Catala Model Tree: Open"
+        "title": "Catala Model Tree: Open",
+        "category": "Catala Model Tree"
       },
       {
         "command": "catalaModelTree.rebuild",
-        "title": "Catala Model Tree: Rebuild"
+        "title": "Catala Model Tree: Rebuild",
+        "category": "Catala Model Tree"
       }
     ],
     "configuration": {
@@ -72,11 +108,18 @@
   "scripts": {
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "package": "npx @vscode/vsce package"
+    "vscode:prepublish": "npm run compile",
+    "package": "vsce package --no-dependencies",
+    "package:full": "vsce package"
+  },
+  "overrides": {
+    "cheerio": "1.0.0-rc.12"
   },
   "devDependencies": {
     "@types/vscode": "^1.85.0",
     "@types/node": "^20.14.0",
-    "typescript": "^5.4.0"
+    "cheerio": "1.0.0-rc.12",
+    "typescript": "^5.4.0",
+    "vsce": "^2.15.0"
   }
 }

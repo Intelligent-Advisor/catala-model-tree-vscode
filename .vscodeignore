@@ -1,6 +1,12 @@
-**/src/**
+src/**
 **/*.ts
 **/*.map
-**/.vscode/**
-**/.vscode-test/**
-**/node_modules/**
+.vscode/**
+.vscode-test/**
+node_modules/**
+!out/**
+!media/**
+!README.md
+!CHANGELOG.md
+!LICENSE
+!package.json
